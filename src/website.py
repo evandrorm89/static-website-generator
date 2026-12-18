@@ -5,7 +5,9 @@ from extract_title import extract_title
 from markdown_blocks import markdown_to_html_node
 
 
-def generate_page(from_path: str, template_path: str, dest_path: str) -> None:
+def generate_page(
+    from_path: str, template_path: str, dest_path: str, basepath: str
+) -> None:
     print(f"Generating page from {from_path} to {dest_path} using {template_path}")
 
     with open(from_path) as f:
@@ -17,8 +19,12 @@ def generate_page(from_path: str, template_path: str, dest_path: str) -> None:
     content_html = markdown_to_html_node(markdown_content).to_html()
     title = extract_title(markdown_content)
 
-    page_html = template_content.replace("{{ Title }}", title).replace(
-        "{{ Content }}", content_html
+    prefix = basepath.rstrip("/") + "/"
+    page_html = (
+        template_content.replace("{{ Title }}", title)
+        .replace("{{ Content }}", content_html)
+        .replace('href="/', f'href="{prefix}')
+        .replace('src="/', f'src="{prefix}')
     )
 
     dest_dir = os.path.dirname(dest_path)
@@ -30,17 +36,17 @@ def generate_page(from_path: str, template_path: str, dest_path: str) -> None:
 
 
 def generate_pages_recursive(
-    dir_path_content: str, template_path: str, dest_dir_path: str
+    dir_path_content: str, template_path: str, dest_dir_path: str, basepath: str
 ) -> None:
     for entry in os.listdir(dir_path_content):
         from_path = os.path.join(dir_path_content, entry)
         dest_path = os.path.join(dest_dir_path, entry)
         if os.path.isdir(from_path):
             os.makedirs(dest_path, exist_ok=True)
-            generate_pages_recursive(from_path, template_path, dest_path)
+            generate_pages_recursive(from_path, template_path, dest_path, basepath)
         elif entry.endswith(".md"):
             html_dest_path = os.path.splitext(dest_path)[0] + ".html"
-            generate_page(from_path, template_path, html_dest_path)
+            generate_page(from_path, template_path, html_dest_path, basepath)
 
 
 def copy_static(source_dir_path: str, dest_dir_path: str) -> None:
